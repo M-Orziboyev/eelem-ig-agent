@@ -1,11 +1,16 @@
 import { config } from "./config.js";
-import { log } from "./db.js";
-import { startBot, getBot } from "./telegram/bot.js";
+import { log, recoverInterrupted } from "./db.js";
+import { startBot, getBot, notifyInterrupted } from "./telegram/bot.js";
 import { startScheduler } from "./scheduler.js";
 
 async function main() {
   log("info", "eelem-ig-agent ishga tushmoqda", { dryRun: config.DRY_RUN, scheduler: config.SCHEDULER_ENABLED });
+  const interrupted = recoverInterrupted();
   await startBot();
+  for (const p of interrupted) {
+    log("warn", "Uzilib qolgan post", { status: p.status }, p.id);
+    await notifyInterrupted(p);
+  }
   if (config.SCHEDULER_ENABLED) startScheduler();
   else log("info", "Scheduler o'chiq (SCHEDULER_ENABLED=true qiling)");
 }

@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import ffmpegPath from "ffmpeg-static";
 import ffprobe from "ffprobe-static";
 import { config } from "../config.js";
-import { usedVideoPaths, log } from "../db.js";
+import { usedVideoPaths, updatePost, log } from "../db.js";
 import type { ReelContent } from "../content/generator.js";
 import { synthesize, wordTimings } from "./tts.js";
 
@@ -154,6 +154,8 @@ export async function prepareVideo(postId: number, content: ReelContent, explici
   fs.mkdirSync(workDir, { recursive: true });
 
   let source = explicitPath ? path.resolve(explicitPath) : forceRender ? undefined : pickReadyVideo();
+  // Darhol band qilamiz: keyingi yoki parallel draft shu videoni olmasin
+  if (source) updatePost(postId, { source_path: source });
   if (!source && config.REMOTION_PROJECT_DIR) {
     source = path.join(workDir, `post-${postId}.raw.mp4`);
     log("info", "Remotion render boshlandi", { composition: config.REMOTION_COMPOSITION }, postId);

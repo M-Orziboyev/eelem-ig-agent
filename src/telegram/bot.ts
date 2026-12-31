@@ -17,6 +17,9 @@ const isAdmin = (chatId?: number) => config.TELEGRAM_ADMIN_CHAT_ID && String(cha
 const keyboard = (id: number) =>
   new InlineKeyboard().text("✅ Tasdiqlash & Post qilish", `approve:${id}`).text("❌ Bekor qilish", `reject:${id}`);
 
+const retryKeyboard = (id: number) =>
+  new InlineKeyboard().text("🔁 Qayta urinish", `approve:${id}`).text("❌ Bekor qilish", `reject:${id}`);
+
 /** Video + caption + 2 ta tugma bilan preview yuboradi. */
 export async function sendPreview(post: Post): Promise<void> {
   const chatId = requireEnv("TELEGRAM_ADMIN_CHAT_ID").TELEGRAM_ADMIN_CHAT_ID;
@@ -52,6 +55,15 @@ export async function sendPreview(post: Post): Promise<void> {
 export async function notifyAdmin(text: string): Promise<void> {
   if (!config.TELEGRAM_BOT_TOKEN || !config.TELEGRAM_ADMIN_CHAT_ID) return;
   await getBot().api.sendMessage(config.TELEGRAM_ADMIN_CHAT_ID, text.slice(0, 4096)).catch(() => {});
+}
+
+/** Agent qayta ishga tushganda uzilib qolgan postlar haqida xabar beradi. */
+export async function notifyInterrupted(post: Post): Promise<void> {
+  if (post.status !== "publishing") return notifyAdmin(`⚠️ Draft #${post.id} (${post.topic}) uzilib qoldi. Qaytadan yarating: /draft ${post.topic}`);
+  if (!config.TELEGRAM_ADMIN_CHAT_ID) return;
+  await getBot()
+    .api.sendMessage(config.TELEGRAM_ADMIN_CHAT_ID, `⚠️ #${post.id} (${post.topic}) nashr paytida uzilib qoldi.`, { reply_markup: retryKeyboard(post.id) })
+    .catch((e) => log("error", "Uzilgan post xabari yuborilmadi", e, post.id));
 }
 
 /** Polling bilan botni ishga tushiradi (tugmalar va buyruqlar). */
@@ -160,11 +172,14 @@ export async function startBot(): Promise<void> {
     try {
       const p = await approveAndPublish(id, (m) => void ctx.reply(m).catch(() => {}));
       await ctx.reply(
-        p.status === "published" ? `✅ #${id} Instagram'da!\n${p.permalink ?? `media_id: ${p.media_id}`}` : `✅ #${id} tasdiqlandi (DRY_RUN).`,
+        p.status === "published"
+          ? `✅ #${id} Instagram'da!\n${p.permalink ?? (p.media_id ? `media_id: ${p.media_id}` : "Oldingi urinishda nashr qilingan ekan.")}`
+          : `✅ #${id} tasdiqlandi (DRY_RUN). DRY_RUN=false qilgach, shu tugma bilan haqiqiy post qilasiz.`,
+        p.status === "published" ? undefined : { reply_markup: keyboard(id) },
       );
     } catch (e) {
       await ctx.reply(`❌ #${id} nashr xatosi: ${(e as Error).message}`, {
-        reply_markup: new InlineKeyboard().text("🔁 Qayta urinish", `approve:${id}`).text("❌ Bekor qilish", `reject:${id}`),
+        reply_markup: retryKeyboard(id),
       });
     }
   });

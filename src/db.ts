@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS posts (
   script TEXT,
   caption TEXT,
   video_path TEXT,
+  source_path TEXT,               -- navbatdan olingan asl fayl (VIDEO_INPUT_DIR)
   video_url TEXT,
   r2_key TEXT,
   container_id TEXT,
@@ -35,6 +36,17 @@ CREATE TABLE IF NOT EXISTS events (
 );
 `);
 
+// Eski bazalar uchun migratsiya: ustun qo'shiladi va "Video tayyor" loglaridan to'ldiriladi
+if (!db.prepare("PRAGMA table_info(posts)").all().some((c) => c.name === "source_path")) {
+  db.exec(`
+    ALTER TABLE posts ADD COLUMN source_path TEXT;
+    UPDATE posts SET source_path = (
+      SELECT json_extract(e.data, '$.source') FROM events e
+      WHERE e.post_id = posts.id AND e.message = 'Video tayyor' ORDER BY e.id DESC LIMIT 1
+    );
+  `);
+}
+
 export type PostStatus =
   | "draft"
   | "pending_approval"
@@ -51,6 +63,7 @@ export interface Post {
   script: string | null;
   caption: string | null;
   video_path: string | null;
+  source_path: string | null;
   video_url: string | null;
   r2_key: string | null;
   container_id: string | null;
@@ -75,11 +88,25 @@ export function listPosts(limit = 10): Post[] {
   return db.prepare("SELECT * FROM posts ORDER BY id DESC LIMIT ?").all(limit) as unknown as Post[];
 }
 
+/**
+ * Band qilingan navbat videolari. Rad etilgan yoki draft bosqichida yiqilgan postning videosi navbatga qaytadi;
+ * nashrda yiqilgani (video_path bor) band qoladi, chunki uni "Qayta urinish" bilan nashr qilish mumkin.
+ */
 export function usedVideoPaths(): Set<string> {
   const rows = db
-    .prepare("SELECT video_path FROM posts WHERE video_path IS NOT NULL AND status NOT IN ('rejected', 'failed')")
-    .all() as { video_path: string }[];
-  return new Set(rows.map((r) => path.resolve(r.video_path)));
+    .prepare(
+      `SELECT source_path FROM posts WHERE source_path IS NOT NULL
+       AND status != 'rejected' AND NOT (status = 'failed' AND video_path IS NULL)`,
+    )
+    .all() as { source_path: string }[];
+  return new Set(rows.map((r) => path.resolve(r.source_path)));
+}
+
+/** Jarayon to'xtaganda yarim yo'lda qolgan postlarni "failed" qiladi. Faqat agent ishga tushganda chaqiriladi. */
+export function recoverInterrupted(): Post[] {
+  const rows = db.prepare("SELECT * FROM posts WHERE status IN ('draft', 'publishing')").all() as unknown as Post[];
+  for (const p of rows) updatePost(p.id, { status: "failed", error: "Agent qayta ishga tushgani uchun uzilib qoldi" });
+  return rows;
 }
 
 type Updatable = Partial<Omit<Post, "id" | "created_at" | "updated_at">>;

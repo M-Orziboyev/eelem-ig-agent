@@ -3,7 +3,7 @@ import { createPost, getPost, updatePost, transition, log, type Post } from "./d
 import { generateReelContent, buildCaption, scriptToText, type ReelContent } from "./content/generator.js";
 import { prepareVideo } from "./video/pipeline.js";
 import { uploadVideo, deleteObject } from "./storage/r2.js";
-import { publishReel } from "./instagram/publisher.js";
+import { publishReel, isContainerPublished } from "./instagram/publisher.js";
 
 export interface DraftOptions {
   topic: string;
@@ -53,12 +53,12 @@ export async function createDraft(opts: DraftOptions): Promise<Post> {
  * bir post ikki marta nashr qilinmaydi.
  */
 export async function approveAndPublish(id: number, onProgress: (m: string) => void = () => {}): Promise<Post> {
-  if (!transition(id, ["pending_approval", "failed"], "publishing")) {
-    const p = getPost(id);
-    throw new Error(`#${id} nashrga tayyor emas (status: ${p?.status ?? "topilmadi"})`);
+  const post = getPost(id);
+  if (post && (!post.video_path || !post.caption)) throw new Error(`#${id}: video yoki caption yo'q`);
+  // "approved" = DRY_RUN'da tasdiqlangan, keyin haqiqiy nashr qilish mumkin
+  if (!post?.video_path || !post.caption || !transition(id, ["pending_approval", "approved", "failed"], "publishing")) {
+    throw new Error(`#${id} nashrga tayyor emas (status: ${getPost(id)?.status ?? "topilmadi"})`);
   }
-  const post = getPost(id)!;
-  if (!post.video_path || !post.caption) throw new Error(`#${id}: video yoki caption yo'q`);
 
   if (config.DRY_RUN) {
     log("info", "DRY_RUN: R2 va Instagram o'tkazib yuborildi", { caption: post.caption.slice(0, 80) }, id);
@@ -68,13 +68,19 @@ export async function approveAndPublish(id: number, onProgress: (m: string) => v
 
   let r2Key: string | undefined;
   try {
+    // Oldingi urinish aslida nashr qilingan bo'lsa, ikkinchi marta post qilmaymiz
+    if (post.container_id && (await isContainerPublished(post.container_id))) {
+      log("info", "Oldingi urinishda nashr qilingan ekan", { containerId: post.container_id }, id);
+      return updatePost(id, { status: "published", error: null });
+    }
+
     onProgress("☁️ Video R2 ga yuklanmoqda…");
     const up = await uploadVideo(post.video_path, id);
     r2Key = up.key;
     updatePost(id, { r2_key: up.key, video_url: up.url });
     log("info", "R2 upload tugadi", { key: up.key }, id);
 
-    const res = await publishReel(up.url, post.caption, onProgress);
+    const res = await publishReel(up.url, post.caption, onProgress, (containerId) => updatePost(id, { container_id: containerId }));
     log("info", "Instagram'ga nashr qilindi", res, id);
     const done = updatePost(id, {
       status: "published",
@@ -93,7 +99,7 @@ export async function approveAndPublish(id: number, onProgress: (m: string) => v
 }
 
 export function reject(id: number): boolean {
-  const ok = transition(id, ["pending_approval", "failed"], "rejected");
+  const ok = transition(id, ["pending_approval", "approved", "failed"], "rejected");
   if (ok) log("info", "Rad etildi", undefined, id);
   return ok;
 }
