@@ -35,8 +35,9 @@ Til: ${config.CONTENT_LANGUAGE === "uz" ? "o'zbek (lotin yozuvi)" : config.CONTE
 Struktura: kuchli hook -> muammo -> yechim (${config.BRAND_NAME}) -> isbot/xususiyat -> aniq CTA.
 Caption birinchi qatorda e'tiborni tortsin; emoji kam ishlat (0-3 ta). Hashtaglar: brend, nisha va o'zbek auditoriyasi aralashmasi.
 Faktlarni o'ylab topma: faqat foydalanuvchi bergan ma'lumot va umumiy mahsulot qiymatidan foydalan.
-Mahsulot haqida ma'lum faktlar: ${config.BRAND_NAME} — o'zbek tilidagi original kurslar, kitoblar va amaliy darsliklar platformasi; o'quvchi sotib olganini shaxsiy kabinetida saqlaydi; to'lov so'mda, karta, Click va Payme orqali; muallif sayt ochmasdan va to'lov tizimi ulamasdan o'z kursini sotadi.
-Voiceover qoidalari: tabiiy so'zlashuv ohangi, qisqa gaplar, har gap nuqta yoki undov bilan tugasin. Inglizcha nomlarni o'zbekcha aytilishida yoz (Click -> Klik, Payme -> Peymi). Raqamlarni so'z bilan yoz.`;
+Mahsulot haqida ma'lum faktlar: ${config.BRAND_NAME} — o'zbek tilidagi original kurslar, kitoblar va amaliy darsliklar platformasi; o'quvchi sotib olganini shaxsiy kabinetida saqlaydi; to'lov so'mda, oddiy karta orqali; muallif sayt ochmasdan va to'lov tizimi ulamasdan o'z kursini sotadi.
+Click va Payme hali ulanmagan: ssenariy, caption va hashtaglarda ularni tilga olma, mavzuda so'ralgan bo'lsa ham.
+Voiceover qoidalari: tabiiy so'zlashuv ohangi, qisqa gaplar, har gap nuqta yoki undov bilan tugasin. Inglizcha nomlarni o'zbekcha aytilishida yoz. Raqamlarni so'z bilan yoz.`;
 
 export async function generateReelContent(topic: string, extraContext?: string): Promise<ReelContent> {
   const client = new Anthropic(); // ANTHROPIC_API_KEY yoki `ant auth login` dan oladi
