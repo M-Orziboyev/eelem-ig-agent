@@ -1,0 +1,15 @@
+{
+  "ovoz": "uz-UZ-SardorNeural",
+  "tezlik": "+4%",
+  "sahnalar": [
+    { "id": "01-hook", "tur": "Hook", "matn": "Bilimingiz bor. Lekin undan daromad-chi?" },
+    { "id": "02-muammo", "tur": "Muammo", "matn": "O'quvchilar esa yaxshi kurs va kitobni chatlardan qidiradi. Havola yo'qoladi, vaqt ketadi." },
+    { "id": "03-vada", "tur": "Vada", "matn": "O'zingizning darsligingizni tayyorlab, oson daromad qiling. Ham ilm ulashib, savob oling!" },
+    { "id": "04-eelem", "tur": "Yechim", "matn": "Bu Eelem! Original kurslar, kitoblar va amaliy darsliklar bitta joyda." },
+    { "id": "05-kabinet", "tur": "Kabinet", "matn": "Sotib olganingiz shaxsiy kabinetingizda turadi, hech qachon yo'qolmaydi." },
+    { "id": "06-tolov-karta", "tur": "Tolov", "variant": "karta", "matn": "Narxlar so'mda. To'lov oddiy karta orqali." },
+    { "id": "06-tolov-click-payme", "tur": "Tolov", "variant": "click-payme", "matn": "To'lov Click va Payme orqali. Tez va xavfsiz.", "aytilishi": "To'lov Klik va Peymi orqali. Tez va xavfsiz." },
+    { "id": "07-muallif", "tur": "Muallif", "matn": "Muallifmisiz? Sayt ochish shart emas. To'lov tizimi ulash ham shart emas. Hammasi tayyor!" },
+    { "id": "08-cta", "tur": "Cta", "matn": "Profildagi havolaga kiring va bugunoq boshlang!" }
+  ]
+}

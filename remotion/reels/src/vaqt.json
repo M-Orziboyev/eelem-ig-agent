@@ -1,0 +1,451 @@
+{
+ "01-hook": {
+  "hash": "60559bb6598d4898a8967f2aab3b7919",
+  "oxiri": 3.07,
+  "sozlar": [
+   {
+    "matn": "Bilimingiz",
+    "b": 0.15,
+    "o": 0.64
+   },
+   {
+    "matn": "bor.",
+    "b": 0.71,
+    "o": 0.98
+   },
+   {
+    "matn": "Lekin",
+    "b": 1.85,
+    "o": 2.14
+   },
+   {
+    "matn": "undan",
+    "b": 2.19,
+    "o": 2.51
+   },
+   {
+    "matn": "daromad-chi?",
+    "b": 2.51,
+    "o": 3.07
+   }
+  ]
+ },
+ "02-muammo": {
+  "hash": "9d95f497283c0ad25268e287fcc75ed0",
+  "oxiri": 5.49,
+  "sozlar": [
+   {
+    "matn": "O'quvchilar",
+    "b": 0.15,
+    "o": 0.64
+   },
+   {
+    "matn": "esa",
+    "b": 0.69,
+    "o": 0.9
+   },
+   {
+    "matn": "yaxshi",
+    "b": 0.9,
+    "o": 1.22
+   },
+   {
+    "matn": "kurs",
+    "b": 1.23,
+    "o": 1.51
+   },
+   {
+    "matn": "va",
+    "b": 1.53,
+    "o": 1.63
+   },
+   {
+    "matn": "kitobni",
+    "b": 1.64,
+    "o": 2.01
+   },
+   {
+    "matn": "chatlardan",
+    "b": 2.01,
+    "o": 2.55
+   },
+   {
+    "matn": "qidiradi.",
+    "b": 2.55,
+    "o": 2.98
+   },
+   {
+    "matn": "Havola",
+    "b": 3.83,
+    "o": 4.21
+   },
+   {
+    "matn": "yo'qoladi,",
+    "b": 4.23,
+    "o": 4.7
+   },
+   {
+    "matn": "vaqt",
+    "b": 4.81,
+    "o": 5.12
+   },
+   {
+    "matn": "ketadi.",
+    "b": 5.12,
+    "o": 5.49
+   }
+  ]
+ },
+ "03-vada": {
+  "hash": "9716430658f3670112fe8c463316e9a8",
+  "oxiri": 5.51,
+  "sozlar": [
+   {
+    "matn": "O'zingizning",
+    "b": 0.15,
+    "o": 0.68
+   },
+   {
+    "matn": "darsligingizni",
+    "b": 0.72,
+    "o": 1.44
+   },
+   {
+    "matn": "tayyorlab,",
+    "b": 1.46,
+    "o": 1.97
+   },
+   {
+    "matn": "oson",
+    "b": 2.02,
+    "o": 2.39
+   },
+   {
+    "matn": "daromad",
+    "b": 2.39,
+    "o": 2.81
+   },
+   {
+    "matn": "qiling.",
+    "b": 2.83,
+    "o": 3.1
+   },
+   {
+    "matn": "Ham",
+    "b": 3.96,
+    "o": 4.12
+   },
+   {
+    "matn": "ilm",
+    "b": 4.18,
+    "o": 4.41
+   },
+   {
+    "matn": "ulashib,",
+    "b": 4.42,
+    "o": 4.82
+   },
+   {
+    "matn": "savob",
+    "b": 4.84,
+    "o": 5.18
+   },
+   {
+    "matn": "oling!",
+    "b": 5.19,
+    "o": 5.51
+   }
+  ]
+ },
+ "04-eelem": {
+  "hash": "c99a16bc857d068d74d35cbe1144f991",
+  "oxiri": 4.86,
+  "sozlar": [
+   {
+    "matn": "Bu",
+    "b": 0.14,
+    "o": 0.23
+   },
+   {
+    "matn": "Eelem!",
+    "b": 0.33,
+    "o": 0.74
+   },
+   {
+    "matn": "Original",
+    "b": 1.64,
+    "o": 2.09
+   },
+   {
+    "matn": "kurslar,",
+    "b": 2.14,
+    "o": 2.58
+   },
+   {
+    "matn": "kitoblar",
+    "b": 2.64,
+    "o": 3.17
+   },
+   {
+    "matn": "va",
+    "b": 3.19,
+    "o": 3.28
+   },
+   {
+    "matn": "amaliy",
+    "b": 3.29,
+    "o": 3.64
+   },
+   {
+    "matn": "darsliklar",
+    "b": 3.64,
+    "o": 4.2
+   },
+   {
+    "matn": "bitta",
+    "b": 4.21,
+    "o": 4.5
+   },
+   {
+    "matn": "joyda.",
+    "b": 4.5,
+    "o": 4.86
+   }
+  ]
+ },
+ "05-kabinet": {
+  "hash": "e1f7e5af4a549b24c6d28ccfbf80be5e",
+  "oxiri": 3.86,
+  "sozlar": [
+   {
+    "matn": "Sotib",
+    "b": 0.12,
+    "o": 0.42
+   },
+   {
+    "matn": "olganingiz",
+    "b": 0.46,
+    "o": 1.04
+   },
+   {
+    "matn": "shaxsiy",
+    "b": 1.04,
+    "o": 1.4
+   },
+   {
+    "matn": "kabinetingizda",
+    "b": 1.4,
+    "o": 2.2
+   },
+   {
+    "matn": "turadi,",
+    "b": 2.2,
+    "o": 2.55
+   },
+   {
+    "matn": "hech",
+    "b": 2.65,
+    "o": 2.91
+   },
+   {
+    "matn": "qachon",
+    "b": 2.91,
+    "o": 3.24
+   },
+   {
+    "matn": "yo'qolmaydi.",
+    "b": 3.25,
+    "o": 3.86
+   }
+  ]
+ },
+ "06-tolov-karta": {
+  "hash": "e3254973fc7237b84fce65cbd7953424",
+  "oxiri": 3.27,
+  "sozlar": [
+   {
+    "matn": "Narxlar",
+    "b": 0.14,
+    "o": 0.56
+   },
+   {
+    "matn": "so'mda.",
+    "b": 0.59,
+    "o": 0.96
+   },
+   {
+    "matn": "To'lov",
+    "b": 1.88,
+    "o": 2.21
+   },
+   {
+    "matn": "oddiy",
+    "b": 2.25,
+    "o": 2.59
+   },
+   {
+    "matn": "karta",
+    "b": 2.59,
+    "o": 2.9
+   },
+   {
+    "matn": "orqali.",
+    "b": 2.9,
+    "o": 3.27
+   }
+  ]
+ },
+ "06-tolov-click-payme": {
+  "hash": "a432665f5ef0693cd64a10225e15683e",
+  "oxiri": 3.33,
+  "sozlar": [
+   {
+    "matn": "To'lov",
+    "b": 0.12,
+    "o": 0.44
+   },
+   {
+    "matn": "Click",
+    "b": 0.46,
+    "o": 0.75
+   },
+   {
+    "matn": "va",
+    "b": 0.77,
+    "o": 0.87
+   },
+   {
+    "matn": "Payme",
+    "b": 0.88,
+    "o": 1.19
+   },
+   {
+    "matn": "orqali.",
+    "b": 1.19,
+    "o": 1.59
+   },
+   {
+    "matn": "Tez",
+    "b": 2.5,
+    "o": 2.74
+   },
+   {
+    "matn": "va",
+    "b": 2.78,
+    "o": 2.87
+   },
+   {
+    "matn": "xavfsiz.",
+    "b": 2.87,
+    "o": 3.33
+   }
+  ]
+ },
+ "07-muallif": {
+  "hash": "f7c7efdb96da8bd8e0b0bdf23854cef3",
+  "oxiri": 7.48,
+  "sozlar": [
+   {
+    "matn": "Muallifmisiz?",
+    "b": 0.14,
+    "o": 0.84
+   },
+   {
+    "matn": "Sayt",
+    "b": 1.82,
+    "o": 2.07
+   },
+   {
+    "matn": "ochish",
+    "b": 2.12,
+    "o": 2.42
+   },
+   {
+    "matn": "shart",
+    "b": 2.42,
+    "o": 2.68
+   },
+   {
+    "matn": "emas.",
+    "b": 2.69,
+    "o": 3.01
+   },
+   {
+    "matn": "To'lov",
+    "b": 3.93,
+    "o": 4.27
+   },
+   {
+    "matn": "tizimi",
+    "b": 4.28,
+    "o": 4.62
+   },
+   {
+    "matn": "ulash",
+    "b": 4.63,
+    "o": 4.9
+   },
+   {
+    "matn": "ham",
+    "b": 4.9,
+    "o": 5.1
+   },
+   {
+    "matn": "shart",
+    "b": 5.11,
+    "o": 5.39
+   },
+   {
+    "matn": "emas.",
+    "b": 5.4,
+    "o": 5.71
+   },
+   {
+    "matn": "Hammasi",
+    "b": 6.66,
+    "o": 7.02
+   },
+   {
+    "matn": "tayyor!",
+    "b": 7.06,
+    "o": 7.48
+   }
+  ]
+ },
+ "08-cta": {
+  "hash": "1e36d5edea855ee7c8d4e3ae7e9ee23a",
+  "oxiri": 2.49,
+  "sozlar": [
+   {
+    "matn": "Profildagi",
+    "b": 0.12,
+    "o": 0.69
+   },
+   {
+    "matn": "havolaga",
+    "b": 0.71,
+    "o": 1.19
+   },
+   {
+    "matn": "kiring",
+    "b": 1.19,
+    "o": 1.51
+   },
+   {
+    "matn": "va",
+    "b": 1.51,
+    "o": 1.6
+   },
+   {
+    "matn": "bugunoq",
+    "b": 1.61,
+    "o": 2.05
+   },
+   {
+    "matn": "boshlang!",
+    "b": 2.05,
+    "o": 2.49
+   }
+  ]
+ }
+}

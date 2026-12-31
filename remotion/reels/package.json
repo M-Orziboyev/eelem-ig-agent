@@ -1,0 +1,28 @@
+{
+  "name": "eelem-reels",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "tekshir": "tsc",
+    "vaqt": "node vaqt.mjs",
+    "karta": "remotion render src/index.ts Reels-Karta out/xom-karta.mp4 --crf=18 && remotion ffmpeg -y -i out/xom-karta.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k out/eelem-reels-karta.mp4",
+    "click-payme": "remotion render src/index.ts Reels-ClickPayme out/xom-click-payme.mp4 --crf=18 && remotion ffmpeg -y -i out/xom-click-payme.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k out/eelem-reels-click-payme.mp4",
+    "muqova": "remotion still src/index.ts Muqova out/eelem-reels-muqova.png",
+    "ovoz": "node --env-file-if-exists=.env elevenlabs.mjs",
+    "yakuniy": "npm run ovoz && npm run vaqt && npm run karta"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.551",
+    "@remotion/media": "^4.0.551",
+    "@remotion/transitions": "^4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}
