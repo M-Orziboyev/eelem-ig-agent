@@ -49,6 +49,12 @@ export async function waitForContainer(
   throw new Error(`Konteyner ${maxAttempts} urinishda FINISHED bo'lmadi`);
 }
 
+/** Konteyner allaqachon nashr qilinganmi (oldingi urinish javobi yo'qolgan bo'lishi mumkin). */
+export async function isContainerPublished(containerId: string): Promise<boolean> {
+  const r = await graph<{ status_code: StatusCode }>("GET", containerId, { fields: "status_code" });
+  return r.status_code === "PUBLISHED";
+}
+
 /** 3-qadam: nashr qilish. */
 export async function publishContainer(containerId: string): Promise<string> {
   const { IG_USER_ID } = requireEnv("IG_USER_ID");
@@ -70,6 +76,7 @@ export async function publishReel(
   videoUrl: string,
   caption: string,
   onProgress?: (msg: string) => void,
+  onContainer?: (containerId: string) => void,
 ): Promise<PublishResult> {
   const quota = await publishingQuota().catch(() => undefined);
   if (quota && quota.used >= quota.total) {
@@ -77,6 +84,7 @@ export async function publishReel(
   }
   onProgress?.("Konteyner yaratilmoqda…");
   const containerId = await createReelContainer(videoUrl, caption);
+  onContainer?.(containerId);
   onProgress?.(`Konteyner ${containerId}: Instagram videoni qayta ishlamoqda…`);
   await waitForContainer(containerId, (s, i) => {
     if (i % 3 === 0) onProgress?.(`Status: ${s} (${i})`);

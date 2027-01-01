@@ -9,6 +9,7 @@ src/
   db.ts                  SQLite (node:sqlite) + data/events.jsonl log
   agent.ts               createDraft / approveAndPublish / reject
   content/generator.ts   ssenariy: qoralama → kod tekshiruvi → muharrir (Claude structured output)
+  content/imkoniyatlar.ts Eelem imkoniyatlari ro'yxati: faktlar, yondashuvlar, ekranlar
   content/facts.ts       saytdan haqiqiy faktlar: ochiq kurslar, kitoblar, yoqilgan to'lovlar
   video/tts.ts           ElevenLabs ovozi + so'z vaqtlari
   video/speech.ts        nutq matni (teg, talaffuz) va uni subtitrga moslash
@@ -18,7 +19,7 @@ src/
   instagram/publisher.ts /media (REELS) → status polling → /media_publish → permalink
   instagram/token.ts     long-lived token almashish, debug_token
   telegram/bot.ts        preview + [Tasdiqlash & Post qilish] / [Bekor qilish], /draft, /status
-  scheduler.ts           node-cron, topics.json dan aylanma mavzu
+  scheduler.ts           node-cron: har kuni navbatdagi imkoniyat haqida yangi video
   cli.ts                 draft, dry-run, publish, probe, status, token-check, token-exchange
 ```
 
@@ -70,8 +71,18 @@ Bucket yarating (`eelem-reels`), **R2 → Manage API tokens** dan *Object Read &
 
 ## Remotion
 
-`REMOTION_PROJECT_DIR` berilsa har draftda `npx remotion render <REMOTION_COMPOSITION> --props=<ssenariy.json>` chaqiriladi
-(props: `hook, scenes[], caption, hashtags, cta`). Berilmasa `VIDEO_INPUT_DIR` (`./out`) dagi navbatdagi ishlatilmagan `.mp4` olinadi.
+`REMOTION_PROJECT_DIR` berilsa har draft uchun yangi video render qilinadi. Berilmasa `VIDEO_INPUT_DIR` (`./out`) dagi navbatdagi ishlatilmagan `.mp4` olinadi.
+
+## Har kuni boshqa video
+
+Jadval har kuni (`CRON_SCHEDULE`, standart `0 10 * * *`) `src/content/imkoniyatlar.ts` ro'yxatidan navbatdagi imkoniyatni oladi. Hammasi chiqmaguncha hech biri takrorlanmaydi, qayta kelganda boshqa tomondan yoritiladi.
+
+- Saytda hozir yo'q narsa (masalan bepul kitob olib tashlansa) navbatdan tushib qoladi.
+- Rang, hook, ekran va o'tish turi post raqamiga qarab almashadi (`remotion/reels/src/AiReels.tsx`).
+- Claude oxirgi 12 videoning hookini ko'radi va ularni takrorlamaydi.
+- Botda: `/mavzular` ro'yxat va nima chiqqani, `/draft` navbatdagisi, `/draft sertifikat` aynan o'shanisi, `/draft <istalgan mavzu>`.
+
+Yangi imkoniyat qo'shish: `imkoniyatlar.ts` ga yozuv, kerak bo'lsa `remotion/reels/public/ekran/` ga 390px enli telefon skrinshoti (2x, `.jpg`) va `AiReels.tsx` dagi `EKRAN` ga nomi.
 
 ## Ovoz
 
@@ -98,4 +109,4 @@ railway logs                       # loglar
 
 **Muhim:** bir vaqtda faqat bitta bot nusxasi ishlashi kerak (Telegram polling). Railway'ga o'tgach lokal `npm start` ni to'xtating.
 
-Videolar serverga Telegram orqali keladi: botga `.mp4` yuboring (20 MB gacha). Caption'ga mavzu yozilsa — darhol draft, bo'lmasa navbatga qo'shiladi (`/videos`).
+Videolar serverga Telegram orqali keladi: botga `.mp4` yuboring (20 MB gacha). Caption'ga mavzu yozilsa — darhol draft, bo'lmasa navbatda turadi (`/videos`), uni `/navbat <mavzu>` bilan ishlatasiz.

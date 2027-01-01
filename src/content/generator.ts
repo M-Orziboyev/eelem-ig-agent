@@ -5,6 +5,9 @@ import { config } from "../config.js";
 import { log } from "../db.js";
 import { tegsiz } from "../video/speech.js";
 import { getFaktlar, type Faktlar } from "./facts.js";
+import { EKRANLAR, type EkranNomi, type Imkoniyat } from "./imkoniyatlar.js";
+
+const EKRAN_NOMLARI = Object.keys(EKRANLAR) as [EkranNomi, ...EkranNomi[]];
 
 export const ReelContentSchema = z.object({
   hook: z.string().describe("Birinchi 1-2 soniyadagi ekran matni, 8 so'zdan oshmasin"),
@@ -18,8 +21,8 @@ export const ReelContentSchema = z.object({
         accent: z.string().nullable().describe("Katta urg'u matni (masalan \"0 so'm\", \"5 daqiqa\"), 1-2 so'z, 14 belgidan oshmasin; Cta va Ekran uchun null"),
         bullets: z.array(z.string()).describe("Faqat Royxat uchun: 2-4 ta qisqa band (1-3 so'z). Boshqa turlarda bo'sh"),
         screen: z
-          .enum(["kabinet", "kurslar", "muallif", "none"])
-          .describe("Faqat Ekran uchun: kabinet = o'quvchi shaxsiy kabineti, kurslar = kurslar katalogi, muallif = muallif paneli. Boshqalarda none"),
+          .enum([...EKRAN_NOMLARI, "none"])
+          .describe("Faqat Ekran uchun: saytning qaysi sahifasi ko'rsatiladi. Boshqalarda none"),
         voiceover: z.string().describe("Subtitr: ekranda ko'rinadigan gap, 5-18 so'z, oddiy to'g'ri imlo, teglarsiz"),
         speech: z
           .string()
@@ -46,6 +49,7 @@ TUZILISHI (4-6 sahna, jami 20-40 soniya)
 2. O'rtasi: bitta fikrni oxirigacha olib bor. Har sahna oldingisidan kelib chiqsin ("lekin", "shuning uchun", "mana shu yerda").
 3. Cta: bitta aniq harakat. Havola profilda turadi.
 Bitta video = bitta fikr. Hamma imkoniyatni sanab chiqma.
+Ekran sahnasida saytning haqiqiy sahifasi ko'rinadi: voiceover aynan o'sha ekrandagi narsani aytsin. Ekranda yo'q tugma yoki yozuvni aytma.
 
 SO'Z TANLASH
 - Umumiy maqtov o'rniga ko'z oldiga keladigan tafsilot.
@@ -71,7 +75,7 @@ speech ni ElevenLabs aktyordek o'qiydi: voiceover'dagi aynan o'sha so'zlar, o'sh
 Namuna: voiceover "Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin esdan chiqdi, to'g'rimi?" -> speech "[curious] Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin... [sighs] ESDAN chiqdi, to'g'rimi?"
 
 FAKTLAR
-Foydalanuvchi xabaridagi ro'yxat mahsulot haqidagi yagona manba. Unda yo'q raqam, muddat, narx, natija, mijoz fikri yoki imkoniyatni yozma. Mavzuning o'zi ro'yxatga zid bo'lsa, ro'yxatga ergash. "Tez kunda" kurslarni hozir bordek ko'rsatma.
+Foydalanuvchi xabaridagi faktlar mahsulot haqidagi yagona manba. Unda yo'q raqam, muddat, narx, natija, mijoz fikri yoki imkoniyatni yozma. Mavzuning o'zi ro'yxatga zid bo'lsa, ro'yxatga ergash. "Tez kunda" kurslarni hozir bordek ko'rsatma.
 Telegram haqida hech narsa yozma: kontent faqat Instagram uchun.
 
 CAPTION
@@ -87,10 +91,22 @@ const MUHARRIR = `Endi sen qattiqqo'l muharrirsan. Yuqoridagi qoralamani ovoz ch
 Yaxshi joylarini o'zgartirma.`;
 
 const SHABLON = /innovatsion|zamonaviy yechim|keng imkoniyat|sifatli ta'?lim|professional platforma|ro'yobga|salohiyat|yangi bosqich/i;
+const sodda = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const soz = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
+export interface Vazifa {
+  context?: string;
+  faktlar?: Faktlar;
+  /** Videoda ochib beriladigan bitta imkoniyat va uning bu safargi tomoni. */
+  imkoniyat?: Imkoniyat;
+  burchak?: string;
+  shakl?: string;
+  /** Oxirgi videolarning hooklari: takrorlanmasligi kerak. */
+  oldingiHooklar?: string[];
+}
+
 /** Kod bilan aniq tekshirib bo'ladigan kamchiliklar. Muharrirga beriladi, qolgani Telegram preview'da ko'rinadi. */
-export function kamchiliklar(c: ReelContent, f: Pick<Faktlar, "click" | "payme">): string[] {
+export function kamchiliklar(c: ReelContent, f: Pick<Faktlar, "click" | "payme">, v: Vazifa = {}): string[] {
   const x: string[] = [];
   const hammasi = [c.hook, c.caption, c.cta, ...c.hashtags, ...c.scenes.flatMap((s) => [s.on_screen_text, s.accent ?? "", ...s.bullets, s.voiceover, s.speech])]
     .join("\n")
@@ -111,6 +127,14 @@ export function kamchiliklar(c: ReelContent, f: Pick<Faktlar, "click" | "payme">
     if (!/\d/.test(s.voiceover) && soz(tegsiz(s.speech)) !== n) x.push(`${i + 1}-sahna: speech va voiceover so'zlari soni har xil`);
     if (s.type === "Royxat" && (s.bullets.length < 2 || s.bullets.length > 4)) x.push(`${i + 1}-sahna: bandlar soni ${s.bullets.length}, 2-4 bo'lishi kerak`);
   });
+  c.scenes.forEach((s, i) => {
+    if (s.type === "Ekran" && s.screen === "none") x.push(`${i + 1}-sahna: Ekran sahnasiga sahifa tanlanmagan`);
+    if (s.type === "Ekran" && s.screen !== "none" && v.imkoniyat && !v.imkoniyat.ekranlar.includes(s.screen)) {
+      x.push(`${i + 1}-sahna: "${s.screen}" ekrani mavzuga tegishli emas (mumkin: ${v.imkoniyat.ekranlar.join(", ")})`);
+    }
+  });
+  if (v.imkoniyat && !c.scenes.some((s) => s.type === "Ekran")) x.push("Birorta Ekran sahnasi yo'q: imkoniyat ko'rsatilmagan");
+  if (v.oldingiHooklar?.some((h) => sodda(h) === sodda(c.hook))) x.push("Hook oldingi videoniki bilan bir xil");
   if (!c.scenes.some((s) => /\[[^\]]+\]/.test(s.speech))) x.push("Birorta sahnada ham ohang tegi yo'q");
   return x;
 }
@@ -137,24 +161,35 @@ export interface Ssenariy {
 }
 
 /** Uch qadam: qoralama -> kod tekshiruvi -> muharrir. Muharrir ishlamasa qoralama qoladi. */
-export async function generateReelContent(topic: string, extraContext?: string): Promise<Ssenariy> {
+export async function generateReelContent(topic: string, v: Vazifa = {}): Promise<Ssenariy> {
   const client = new Anthropic(); // ANTHROPIC_API_KEY yoki `ant auth login` dan oladi
-  const faktlar = await getFaktlar();
-  const vazifa = `Mavzu: ${topic}${extraContext ? `\n\nQo'shimcha kontekst:\n${extraContext}` : ""}
+  const faktlar = v.faktlar ?? (await getFaktlar());
+  const ekranlar = v.imkoniyat?.ekranlar ?? EKRAN_NOMLARI;
+  const qismlar = [
+    `Mavzu: ${topic}`,
+    v.imkoniyat &&
+      `Bugungi video faqat shu imkoniyat haqida: ${v.imkoniyat.nom}\n${v.imkoniyat.faktlar.map((q) => `- ${q}`).join("\n")}\nBu imkoniyat kamida bitta Ekran sahnasida ko'rinsin; ikkita ekran berilgan bo'lsa, ikki sahnada ikkalasini ko'rsatgan yaxshi.`,
+    v.burchak && `Bu safar shu tomondan yondash: ${v.burchak}`,
+    v.shakl && `Hikoya shakli: ${v.shakl}`,
+    `Ekran sahnasi uchun mavjud sahifalar:\n${ekranlar.map((e) => `- ${e}: ${EKRANLAR[e]}`).join("\n")}`,
+    v.oldingiHooklar?.length && `Oxirgi videolar shunday boshlangan. Hook ham, misol ham bulardan boshqacha bo'lsin:\n${v.oldingiHooklar.map((h) => `- ${h}`).join("\n")}`,
+    v.context && `Qo'shimcha kontekst:\n${v.context}`,
+  ];
+  const vazifa = `${qismlar.filter(Boolean).join("\n\n")}
 
-Faktlar ro'yxati:
+Umumiy faktlar ro'yxati:
 ${faktlar.matn}
 
 Reels ssenariysi, caption va hashtaglarni yoz.`;
 
   let content = await sorov(client, [{ role: "user", content: vazifa }]);
-  let qolgan = kamchiliklar(content, faktlar);
+  let qolgan = kamchiliklar(content, faktlar, v);
   try {
     const topilgan = qolgan.length ? `\n\nDastur topgan xatolar, hammasini tuzat:\n${qolgan.map((k) => `- ${k}`).join("\n")}` : "";
     content = await sorov(client, [
       { role: "user", content: `${vazifa}\n\n<qoralama>\n${JSON.stringify(content, null, 2)}\n</qoralama>\n\n${MUHARRIR}${topilgan}` },
     ]);
-    qolgan = kamchiliklar(content, faktlar);
+    qolgan = kamchiliklar(content, faktlar, v);
   } catch (e) {
     log("warn", "Muharrir qadami bajarilmadi, qoralama ishlatiladi", (e as Error).message);
     qolgan = [...qolgan, "Muharrir qadami bajarilmadi, bu birinchi qoralama"];

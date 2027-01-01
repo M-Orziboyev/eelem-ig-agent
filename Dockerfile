@@ -26,7 +26,7 @@ WORKDIR /app
 # ffmpeg-static / ffprobe-static binarlari npm ci paytida linux uchun yuklanadi
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json topics.json ./
+COPY package.json ./
 COPY remotion/reels ./remotion/reels
 COPY --from=remotion /remotion/node_modules ./remotion/reels/node_modules
 # Chrome Headless Shell ni build paytida yuklab qo'yamiz (birinchi render tez boshlansin)

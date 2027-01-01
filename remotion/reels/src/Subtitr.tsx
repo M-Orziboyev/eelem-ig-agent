@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Soz } from './malumot';
-import { rang, shrift, XAVFSIZ } from './uslub';
+import { shrift, useMavzu, XAVFSIZ } from './uslub';
 
 /** So'zlarni 1-3 talik bo'laklarga ajratadi: tinish belgisida yoki 20 belgidan oshganda yangi bo'lak. */
 const bolaklar = (sozlar: Soz[]) => {
@@ -21,8 +21,9 @@ const bolaklar = (sozlar: Soz[]) => {
   }, []);
 };
 
-/** Ovoz bilan birga yuradigan yirik subtitr, hozir aytilayotgan so'z pushti fonda. */
+/** Ovoz bilan birga yuradigan yirik subtitr, hozir aytilayotgan so'z urg'u fonida. */
 export const Subtitr = ({ sozlar, katta = false, tepa }: { sozlar: Soz[]; katta?: boolean; tepa?: number }) => {
+  const m = useMavzu();
   const kadr = useCurrentFrame();
   const { fps } = useVideoConfig();
   const soniya = kadr / fps;
@@ -53,7 +54,7 @@ export const Subtitr = ({ sozlar, katta = false, tepa }: { sozlar: Soz[]; katta?
           fontSize: katta ? 124 : 78,
           lineHeight: 1.08,
           letterSpacing: '-0.02em',
-          color: rang.matn,
+          color: m.matn,
           transform: `scale(${interpolate(kirish, [0, 1], [0.82, 1])})`,
         }}
       >
@@ -66,8 +67,9 @@ export const Subtitr = ({ sozlar, katta = false, tepa }: { sozlar: Soz[]; katta?
               style={{
                 padding: katta ? '4px 22px 12px' : '4px 16px 10px',
                 borderRadius: 22,
-                backgroundColor: faol ? rang.pushti : 'transparent',
-                textShadow: faol ? 'none' : '0 4px 24px rgba(0,0,0,0.85)',
+                backgroundColor: faol ? m.urgu : 'transparent',
+                color: faol ? m.urguMatn : m.matn,
+                textShadow: faol ? 'none' : m.soya,
               }}
             >
               {s.matn}
