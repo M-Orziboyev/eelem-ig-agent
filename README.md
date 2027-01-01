@@ -8,7 +8,10 @@ src/
   config.ts              .env validatsiyasi (zod)
   db.ts                  SQLite (node:sqlite) + data/events.jsonl log
   agent.ts               createDraft / approveAndPublish / reject
-  content/generator.ts   Claude structured output (claude-opus-5-5)
+  content/generator.ts   ssenariy: qoralama → kod tekshiruvi → muharrir (Claude structured output)
+  content/facts.ts       saytdan haqiqiy faktlar: ochiq kurslar, kitoblar, yoqilgan to'lovlar
+  video/tts.ts           ElevenLabs ovozi + so'z vaqtlari
+  video/speech.ts        nutq matni (teg, talaffuz) va uni subtitrga moslash
   video/pipeline.ts      Remotion render | out/*.mp4 → ffprobe tekshiruv → ffmpeg 1080x1920 normallashtirish
   storage/r2.ts          R2 upload, public yoki presigned URL
   instagram/graph.ts     Graph API klient: retry, backoff, rate-limit
@@ -69,6 +72,16 @@ Bucket yarating (`eelem-reels`), **R2 → Manage API tokens** dan *Object Read &
 
 `REMOTION_PROJECT_DIR` berilsa har draftda `npx remotion render <REMOTION_COMPOSITION> --props=<ssenariy.json>` chaqiriladi
 (props: `hook, scenes[], caption, hashtags, cta`). Berilmasa `VIDEO_INPUT_DIR` (`./out`) dagi navbatdagi ishlatilmagan `.mp4` olinadi.
+
+## Ovoz
+
+Har sahnada ikki matn bor: `voiceover` subtitrda ko'rinadi, `speech` ni diktor o'qiydi (`[curious]` kabi teglar, KATTA urg'u, `...` pauza).
+"Eelem" → "Elem", "Click" → "Klik", "Payme" → "Peymi" almashtirish faqat ovozga ta'sir qiladi (`src/video/speech.ts`).
+
+- **Ovozni tanlash:** botga `/ovoz <voice_id>` yozing, bir xil namuna matn o'sha ovozda keladi. Yoqqanini `ELEVENLABS_VOICE_ID` ga yozing.
+- **Ohang:** `ELEVENLABS_STABILITY` past bo'lsa jonliroq, baland bo'lsa bir xilroq (standart 0.35).
+
+Ssenariyda kamchilik qolsa, Telegram preview boshida `⚠️ Tekshiring` ro'yxati chiqadi.
 
 ## 24/7: Railway
 

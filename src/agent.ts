@@ -20,8 +20,8 @@ function templateContent(topic: string): ReelContent {
   return {
     hook: `${config.BRAND_NAME}: ${topic}`,
     scenes: [
-      { type: "Hook", on_screen_text: topic, accent: null, bullets: [], screen: "none", voiceover: `${topic}.`, seconds: 4 },
-      { type: "Cta", on_screen_text: "Kurslar, kitoblar, darsliklar", accent: "Havola profilda", bullets: [], screen: "none", voiceover: "Profildagi havolaga kiring va bugunoq boshlang!", seconds: 4 },
+      { type: "Hook", on_screen_text: topic, accent: null, bullets: [], screen: "none", voiceover: `${topic}.`, speech: `[curious] ${topic}.`, seconds: 4 },
+      { type: "Cta", on_screen_text: "Kurslar, kitoblar, darsliklar", accent: "Havola profilda", bullets: [], screen: "none", voiceover: "Profildagi havolaga kiring va bugunoq boshlang!", speech: "[warm] Profildagi HAVOLAGA kiring... va bugunoq boshlang!", seconds: 4 },
     ],
     caption: `${config.BRAND_NAME} — ${topic}.\n\nBatafsil: ${config.BRAND_URL}`,
     hashtags: ["#eelem", "#onlaynkurs", "#taʼlim", "#uzbekistan"],
@@ -34,10 +34,12 @@ export async function createDraft(opts: DraftOptions): Promise<Post> {
   const post = createPost(opts.topic);
   log("info", "Draft boshlandi", { topic: opts.topic }, post.id);
   try {
-    const content = opts.noAi ? templateContent(opts.topic) : await generateReelContent(opts.topic, opts.context);
+    const { content, ogohlantirishlar } = opts.noAi
+      ? { content: templateContent(opts.topic), ogohlantirishlar: [] }
+      : await generateReelContent(opts.topic, opts.context);
     const caption = buildCaption(content);
-    updatePost(post.id, { script: scriptToText(content), caption });
-    log("info", "Kontent yaratildi", { chars: caption.length, ai: !opts.noAi }, post.id);
+    updatePost(post.id, { script: scriptToText(content, ogohlantirishlar), caption });
+    log("info", "Kontent yaratildi", { chars: caption.length, ai: !opts.noAi, ogohlantirishlar }, post.id);
 
     const videoPath = await prepareVideo(post.id, content, opts.videoPath, opts.forceRender);
     return updatePost(post.id, { video_path: videoPath, status: "pending_approval" });

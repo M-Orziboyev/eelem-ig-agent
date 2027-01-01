@@ -2,6 +2,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { config } from "../config.js";
+import { log } from "../db.js";
+import { tegsiz } from "../video/speech.js";
+import { getFaktlar, type Faktlar } from "./facts.js";
 
 export const ReelContentSchema = z.object({
   hook: z.string().describe("Birinchi 1-2 soniyadagi ekran matni, 8 so'zdan oshmasin"),
@@ -17,7 +20,10 @@ export const ReelContentSchema = z.object({
         screen: z
           .enum(["kabinet", "kurslar", "muallif", "none"])
           .describe("Faqat Ekran uchun: kabinet = o'quvchi shaxsiy kabineti, kurslar = kurslar katalogi, muallif = muallif paneli. Boshqalarda none"),
-        voiceover: z.string().describe("Diktor aytadigan matn, 6-20 so'z, subtitr ham shu matndan"),
+        voiceover: z.string().describe("Subtitr: ekranda ko'rinadigan gap, 5-18 so'z, oddiy to'g'ri imlo, teglarsiz"),
+        speech: z
+          .string()
+          .describe("Diktor o'qiydigan variant: voiceover'dagi AYNAN o'sha so'zlar o'sha tartibda, faqat [teg], KATTA urg'u, \"...\" pauza qo'shilgan va raqamlar so'z bilan yozilgan"),
         seconds: z.number(),
       }),
     )
@@ -29,34 +35,131 @@ export const ReelContentSchema = z.object({
 
 export type ReelContent = z.infer<typeof ReelContentSchema>;
 
-const SYSTEM = `Sen ${config.BRAND_NAME} (${config.BRAND_URL}) uchun Instagram Reels kontent strategisisan.
-Uslub: Y Combinator / SaaS launch — qisqa, aniq, foyda markazida, bo'rttirilgan va'dalarsiz.
+const SYSTEM = `Sen ${config.BRAND_NAME} (${config.BRAND_URL}) uchun Instagram Reels ssenariysini yozasan. Videoni telefonda, ko'pincha yo'l-yo'lakay ko'rishadi: birinchi gap to'xtatmasa, qolganini hech kim eshitmaydi.
 Til: ${config.CONTENT_LANGUAGE === "uz" ? "o'zbek (lotin yozuvi)" : config.CONTENT_LANGUAGE}.
-Struktura: kuchli hook -> muammo -> yechim (${config.BRAND_NAME}) -> isbot/xususiyat -> aniq CTA.
-Caption birinchi qatorda e'tiborni tortsin; emoji kam ishlat (0-3 ta). Hashtaglar: brend, nisha va o'zbek auditoriyasi aralashmasi.
-Faktlarni o'ylab topma: faqat foydalanuvchi bergan ma'lumot va umumiy mahsulot qiymatidan foydalan.
-Mahsulot haqida ma'lum faktlar: ${config.BRAND_NAME} — o'zbek tilidagi original kurslar, kitoblar va amaliy darsliklar platformasi; o'quvchi sotib olganini shaxsiy kabinetida saqlaydi; to'lov so'mda, karta, Click va Payme orqali; muallif sayt ochmasdan va to'lov tizimi ulamasdan o'z kursini sotadi.
-Voiceover qoidalari: tabiiy so'zlashuv ohangi, qisqa gaplar, har gap nuqta yoki undov bilan tugasin. Inglizcha nomlarni o'zbekcha aytilishida yoz (Click -> Klik, Payme -> Peymi). Raqamlarni so'z bilan yoz.`;
 
-export async function generateReelContent(topic: string, extraContext?: string): Promise<ReelContent> {
-  const client = new Anthropic(); // ANTHROPIC_API_KEY yoki `ant auth login` dan oladi
+OHANG
+Do'stingga choy ustida gapirib berayotgandek yoz. Tomoshabin bitta odam, unga "siz" deb murojaat qil. Reklama diktori, gazeta yoki hujjat tili emas. Har gapni ovoz chiqarib o'qib ko'r: odam og'zidan shunday chiqmasa, qayta yoz. Inglizchadan so'zma-so'z tarjima qilma.
 
+TUZILISHI (4-6 sahna, jami 20-40 soniya)
+1. Hook: tomoshabin o'zini taniydigan aniq holat, savol yoki kutilmagan gap. Brend nomi bilan boshlama.
+2. O'rtasi: bitta fikrni oxirigacha olib bor. Har sahna oldingisidan kelib chiqsin ("lekin", "shuning uchun", "mana shu yerda").
+3. Cta: bitta aniq harakat. Havola profilda turadi.
+Bitta video = bitta fikr. Hamma imkoniyatni sanab chiqma.
+
+SO'Z TANLASH
+- Umumiy maqtov o'rniga ko'z oldiga keladigan tafsilot.
+- Ishlatma: "innovatsion", "zamonaviy yechim", "keng imkoniyatlar", "sifatli ta'lim", "professional platforma", "orzularingizni ro'yobga chiqaring", "o'z salohiyatingiz", "yangi bosqichga olib chiqing".
+- Gaplar qisqa va uzunligi har xil bo'lsin: bir nechta bir xil uzunlikdagi gap ketma-ket kelsa, ovoz robotdek chiqadi.
+
+YOMON va YAXSHI
+Yomon: "Eelem platformasi sizga onlayn ta'lim sohasida keng imkoniyatlar taqdim etadi."
+Yaxshi: "Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin... esdan chiqdi, to'g'rimi?"
+Yomon: "O'z bilimingizni professional kursga aylantirib, daromad oling!"
+Yaxshi: "Bir mavzuni o'n marta tushuntirgansiz. O'n birinchisini yozib oling, kurs bo'ladi."
+Yomon: "Bugunoq ro'yxatdan o'ting va yangi bilimlarga ega bo'ling!"
+Yaxshi: "Havola profilda. Birinchi darsni bugun kechqurun ko'ring."
+Bular ohang namunasi: o'zini ko'chirma, mavzuga mosini yoz.
+
+voiceover VA speech
+voiceover ekranda subtitr bo'ladi: oddiy imlo, teg va KATTA urg'usiz.
+speech ni ElevenLabs aktyordek o'qiydi: voiceover'dagi aynan o'sha so'zlar, o'sha tartibda. Faqat shularni qo'sh:
+- [teg], inglizcha, kichik harf bilan, gap boshida: [curious], [excited], [warm], [thoughtful], [confident], [sighs], [laughs softly], [whispers]. Sahnaga ko'pi bilan ikkita va ma'noga mos. Hamma sahnaga [excited] qo'yma: kayfiyat sahnadan sahnaga o'zgarsin.
+- KATTA harf: sahnada bir-ikki eng muhim so'z.
+- "..." : burilishdan yoki muhim so'zdan oldin pauza.
+- Raqam so'z bilan: "12 dars" -> "o'n ikki dars".
+Namuna: voiceover "Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin esdan chiqdi, to'g'rimi?" -> speech "[curious] Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin... [sighs] ESDAN chiqdi, to'g'rimi?"
+
+FAKTLAR
+Foydalanuvchi xabaridagi ro'yxat mahsulot haqidagi yagona manba. Unda yo'q raqam, muddat, narx, natija, mijoz fikri yoki imkoniyatni yozma. Mavzuning o'zi ro'yxatga zid bo'lsa, ro'yxatga ergash. "Tez kunda" kurslarni hozir bordek ko'rsatma.
+Telegram haqida hech narsa yozma: kontent faqat Instagram uchun.
+
+CAPTION
+Birinchi qator videodagi hookni so'zma-so'z takrorlamay e'tiborni tortsin. Qisqa qatorlar, 0-3 emoji, oxirida bitta harakat yoki izoh uchun savol. Hashtaglar: brend, nisha va o'zbek auditoriyasi.`;
+
+const MUHARRIR = `Endi sen qattiqqo'l muharrirsan. Yuqoridagi qoralamani ovoz chiqarib o'qigandek tekshir va to'liq tuzatilgan variantni qaytar.
+- Hook begona odamni to'xtatadimi? To'xtatmasa, boshqasini yoz.
+- O'zbek odam shunday gapiradimi? Tarjima hidi kelgan, kitobiy yoki shablon gapni qayta yoz.
+- Sahnalar bitta fikrni davom ettiradimi, yoki alohida shiorlarmi?
+- Har bir da'vo faktlar ro'yxatida bormi? Bo'lmasa, olib tashla.
+- Imlo, qo'shimchalar, o' va g' to'g'rimi?
+- speech dagi so'zlar voiceover bilan bir xilmi, teglar ma'noga mosmi, kayfiyat o'zgaradimi?
+Yaxshi joylarini o'zgartirma.`;
+
+const SHABLON = /innovatsion|zamonaviy yechim|keng imkoniyat|sifatli ta'?lim|professional platforma|ro'yobga|salohiyat|yangi bosqich/i;
+const soz = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/** Kod bilan aniq tekshirib bo'ladigan kamchiliklar. Muharrirga beriladi, qolgani Telegram preview'da ko'rinadi. */
+export function kamchiliklar(c: ReelContent, f: Pick<Faktlar, "click" | "payme">): string[] {
+  const x: string[] = [];
+  const hammasi = [c.hook, c.caption, c.cta, ...c.hashtags, ...c.scenes.flatMap((s) => [s.on_screen_text, s.accent ?? "", ...s.bullets, s.voiceover, s.speech])]
+    .join("\n")
+    .replace(/[ʻʼ‘’`]/g, "'");
+  if (/telegram|t\.me\//i.test(hammasi)) x.push("Telegram eslatilgan, olib tashlash kerak");
+  if (!f.click && /(?<!\p{L})(click|klik)(?!\p{L}*(bait|beyt))/iu.test(hammasi)) x.push("Click saytda yoqilmagan, lekin eslatilgan");
+  if (!f.payme && /(?<!\p{L})(payme|peymi)/iu.test(hammasi)) x.push("Payme saytda yoqilmagan, lekin eslatilgan");
+  const shablon = SHABLON.exec(hammasi);
+  if (shablon) x.push(`Shablon ibora: "${shablon[0]}"`);
+  if (c.scenes.length < 4 || c.scenes.length > 6) x.push(`Sahnalar soni ${c.scenes.length}, 4-6 bo'lishi kerak`);
+  if (c.scenes[0]?.type !== "Hook") x.push("Birinchi sahna Hook emas");
+  if (c.scenes.at(-1)?.type !== "Cta") x.push("Oxirgi sahna Cta emas");
+  c.scenes.forEach((s, i) => {
+    const n = soz(s.voiceover);
+    if (n < 3 || n > 20) x.push(`${i + 1}-sahna: subtitr ${n} so'z, 5-18 bo'lishi kerak`);
+    if (/[[\]]/.test(s.voiceover)) x.push(`${i + 1}-sahna: subtitrda [teg] bor`);
+    if (/\d/.test(tegsiz(s.speech))) x.push(`${i + 1}-sahna: speech'da raqam so'z bilan yozilmagan`);
+    if (!/\d/.test(s.voiceover) && soz(tegsiz(s.speech)) !== n) x.push(`${i + 1}-sahna: speech va voiceover so'zlari soni har xil`);
+    if (s.type === "Royxat" && (s.bullets.length < 2 || s.bullets.length > 4)) x.push(`${i + 1}-sahna: bandlar soni ${s.bullets.length}, 2-4 bo'lishi kerak`);
+  });
+  if (!c.scenes.some((s) => /\[[^\]]+\]/.test(s.speech))) x.push("Birorta sahnada ham ohang tegi yo'q");
+  return x;
+}
+
+async function sorov(client: Anthropic, messages: Anthropic.MessageParam[]): Promise<ReelContent> {
   const response = await client.messages.parse({
     model: config.CLAUDE_MODEL,
     max_tokens: 16000,
-    output_config: { effort: "medium", format: zodOutputFormat(ReelContentSchema) },
+    output_config: { effort: "high", format: zodOutputFormat(ReelContentSchema) },
     system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `Mavzu: ${topic}${extraContext ? `\n\nQo'shimcha kontekst:\n${extraContext}` : ""}\n\nReels ssenariysi, caption va hashtaglarni yoz.`,
-      },
-    ],
+    messages,
   });
-
   if (response.stop_reason === "refusal") throw new Error("Claude so'rovni rad etdi (refusal)");
-  if (!response.parsed_output) throw new Error(`Claude javobi sxemaga mos kelmadi (stop_reason=${response.stop_reason})`);
+  if (response.stop_reason !== "end_turn" || !response.parsed_output) {
+    throw new Error(`Claude javobi yaroqsiz (stop_reason=${response.stop_reason})`);
+  }
   return response.parsed_output;
+}
+
+export interface Ssenariy {
+  content: ReelContent;
+  /** Muharrirdan keyin ham qolgan kamchiliklar: tasdiqlashdan oldin egasi ko'rsin. */
+  ogohlantirishlar: string[];
+}
+
+/** Uch qadam: qoralama -> kod tekshiruvi -> muharrir. Muharrir ishlamasa qoralama qoladi. */
+export async function generateReelContent(topic: string, extraContext?: string): Promise<Ssenariy> {
+  const client = new Anthropic(); // ANTHROPIC_API_KEY yoki `ant auth login` dan oladi
+  const faktlar = await getFaktlar();
+  const vazifa = `Mavzu: ${topic}${extraContext ? `\n\nQo'shimcha kontekst:\n${extraContext}` : ""}
+
+Faktlar ro'yxati:
+${faktlar.matn}
+
+Reels ssenariysi, caption va hashtaglarni yoz.`;
+
+  let content = await sorov(client, [{ role: "user", content: vazifa }]);
+  let qolgan = kamchiliklar(content, faktlar);
+  try {
+    const topilgan = qolgan.length ? `\n\nDastur topgan xatolar, hammasini tuzat:\n${qolgan.map((k) => `- ${k}`).join("\n")}` : "";
+    content = await sorov(client, [
+      { role: "user", content: `${vazifa}\n\n<qoralama>\n${JSON.stringify(content, null, 2)}\n</qoralama>\n\n${MUHARRIR}${topilgan}` },
+    ]);
+    qolgan = kamchiliklar(content, faktlar);
+  } catch (e) {
+    log("warn", "Muharrir qadami bajarilmadi, qoralama ishlatiladi", (e as Error).message);
+    qolgan = [...qolgan, "Muharrir qadami bajarilmadi, bu birinchi qoralama"];
+  }
+  return { content, ogohlantirishlar: qolgan };
 }
 
 /** Instagram limiti: 2200 belgi, 30 hashtag. */
@@ -69,12 +172,13 @@ export function buildCaption(c: ReelContent): string {
   return full.length > 2200 ? full.slice(0, 2200) : full;
 }
 
-export function scriptToText(c: ReelContent): string {
+export function scriptToText(c: ReelContent, ogohlantirishlar: string[] = []): string {
   return [
+    ...(ogohlantirishlar.length ? [`⚠️ Tekshiring:\n${ogohlantirishlar.map((o) => `• ${o}`).join("\n")}\n`] : []),
     `HOOK: ${c.hook}`,
     ...c.scenes.map(
       (s, i) =>
-        `${i + 1}. [${s.type}, ${s.seconds}s] ${s.on_screen_text}${s.accent ? ` «${s.accent}»` : ""}${s.bullets.length ? ` — ${s.bullets.join(" · ")}` : ""}${s.screen !== "none" ? ` 📱${s.screen}` : ""}\n   🎙 ${s.voiceover}`,
+        `${i + 1}. [${s.type}, ${s.seconds}s] ${s.on_screen_text}${s.accent ? ` «${s.accent}»` : ""}${s.bullets.length ? ` — ${s.bullets.join(" · ")}` : ""}${s.screen !== "none" ? ` 📱${s.screen}` : ""}\n   🎙 ${s.speech}`,
     ),
     `CTA: ${c.cta}`,
   ].join("\n");

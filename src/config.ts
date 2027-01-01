@@ -12,6 +12,8 @@ const schema = z.object({
   CLAUDE_MODEL: z.string().default("claude-opus-5-5"),
   BRAND_NAME: z.string().default("Eelem"),
   BRAND_URL: z.string().default("https://eelem-client.vercel.app"),
+  /** Ssenariyga haqiqiy kurs/kitob/to'lov holati shu yerdan olinadi. */
+  EELEM_API_URL: z.string().default("https://eelem.onrender.com"),
   CONTENT_LANGUAGE: z.string().default("uz"),
 
   // --- Meta / Instagram ---
@@ -47,6 +49,9 @@ const schema = z.object({
   ELEVENLABS_API_KEY: z.string().optional(),
   ELEVENLABS_VOICE_ID: z.string().default("cjVigY5qzO86Huf0OWal"), // Eric — launch reel'dagi ovoz
   ELEVENLABS_MODEL: z.string().default("eleven_v4"),
+  /** 0-1. Past = jonli va o'zgaruvchan ohang, baland = bir xil (robotga o'xshash). ElevenLabs standarti 0.5. */
+  ELEVENLABS_STABILITY: z.coerce.number().min(0).max(1).default(0.35),
+  ELEVENLABS_SIMILARITY: z.coerce.number().min(0).max(1).default(0.75),
 
   // --- Scheduler ---
   CRON_SCHEDULE: z.string().default("0 10 * * 1,3,5"),
