@@ -54,7 +54,7 @@ const schema = z.object({
   ELEVENLABS_SIMILARITY: z.coerce.number().min(0).max(1).default(0.75),
 
   // --- Scheduler ---
-  CRON_SCHEDULE: z.string().default("0 10 * * 1,3,5"),
+  CRON_SCHEDULE: z.string().default("0 10 * * *"),
   CRON_TIMEZONE: z.string().default("Asia/Tashkent"),
   SCHEDULER_ENABLED: bool,
 

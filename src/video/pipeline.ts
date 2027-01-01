@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import ffmpegPath from "ffmpeg-static";
 import ffprobe from "ffprobe-static";
 import { config } from "../config.js";
-import { usedVideoPaths, log } from "../db.js";
+import { usedVideoPaths, updatePost, log } from "../db.js";
 import type { ReelContent } from "../content/generator.js";
 import { nutqMatni } from "./speech.js";
 import { synthesize, wordTimings, type Davom } from "./tts.js";
@@ -114,7 +114,7 @@ async function renderWithRemotion(postId: number, content: ReelContent, outFile:
       });
     }
     log("info", "Ovozlar tayyor (ElevenLabs)", { sahnalar: sahnalar.length, soniya: sahnalar.reduce((a, s) => a + s.oxiri, 0).toFixed(1) }, postId);
-    fs.writeFileSync(propsFile, JSON.stringify({ sahnalar }));
+    fs.writeFileSync(propsFile, JSON.stringify({ sahnalar, korinish: postId }));
     // npx/shell'siz: bo'sh joyli yo'llar ("New Era") buzilmasin, Linux va Windows'da bir xil ishlasin
     await run(
       process.execPath,
@@ -149,14 +149,18 @@ function pickReadyVideo(): string | undefined {
 }
 
 /**
- * Video manbasi (ustuvorlik bo'yicha): aniq berilgan fayl -> navbatdagi (Telegram orqali yuborilgan) .mp4 -> Remotion render.
+ * Video manbasi: aniq berilgan fayl, `navbatdan` so'ralsa botga yuborilgan .mp4, aks holda Remotion bilan yangi video.
+ * Remotion sozlanmagan bo'lsa navbatdagi .mp4 olinadi.
  * Natija har doim IG talablariga moslab normallashtirilgan fayl.
  */
-export async function prepareVideo(postId: number, content: ReelContent, explicitPath?: string, forceRender = false): Promise<string> {
+export async function prepareVideo(postId: number, content: ReelContent, explicitPath?: string, navbatdan = false): Promise<string> {
   const workDir = path.resolve(config.DATA_DIR, "videos");
   fs.mkdirSync(workDir, { recursive: true });
 
-  let source = explicitPath ? path.resolve(explicitPath) : forceRender ? undefined : pickReadyVideo();
+  let source = explicitPath ? path.resolve(explicitPath) : navbatdan || !config.REMOTION_PROJECT_DIR ? pickReadyVideo() : undefined;
+  if (navbatdan && !source) throw new Error("Navbatda video yo'q: botga .mp4 yuboring.");
+  // Darhol band qilamiz: keyingi yoki parallel draft shu videoni olmasin
+  if (source) updatePost(postId, { source_path: source });
   if (!source && config.REMOTION_PROJECT_DIR) {
     source = path.join(workDir, `post-${postId}.raw.mp4`);
     log("info", "Remotion render boshlandi", { composition: config.REMOTION_COMPOSITION }, postId);

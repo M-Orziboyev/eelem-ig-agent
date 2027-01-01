@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { config } from "./config.js";
-import { createDraft, approveAndPublish } from "./agent.js";
+import { createDraft, createNextDraft, approveAndPublish } from "./agent.js";
+import { imkoniyatTop } from "./content/imkoniyatlar.js";
 import { sendPreview } from "./telegram/bot.js";
 import { listPosts } from "./db.js";
 import { probe, validateForReels } from "./video/pipeline.js";
 import { checkToken, exchangeToken } from "./instagram/token.js";
-import { nextTopic } from "./scheduler.js";
 
 const HELP = `Foydalanish: npm run cli -- <buyruq> [opsiyalar]
   draft      [--topic T] [--video F] [--no-ai] [--no-telegram]  Draft yaratib Telegram'ga yuborish
@@ -48,7 +48,9 @@ async function main() {
       config.DRY_RUN = true;
     // fallthrough
     case "draft": {
-      const post = await createDraft({ topic: o.topic ?? nextTopic(), videoPath: o.video, noAi: o["no-ai"] });
+      const ops = { videoPath: o.video, noAi: o["no-ai"] };
+      const imkoniyat = o.topic ? imkoniyatTop(o.topic) : undefined;
+      const post = o.topic ? await createDraft({ ...ops, topic: imkoniyat?.nom ?? o.topic, imkoniyat }) : await createNextDraft(ops);
       console.log(`\n✅ Draft #${post.id} tayyor\nVideo: ${post.video_path}\n\n--- SSENARIY ---\n${post.script}\n\n--- CAPTION ---\n${post.caption}\n`);
       if (!o["no-telegram"]) {
         await sendPreview(post);
