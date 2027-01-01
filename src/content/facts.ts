@@ -8,7 +8,6 @@ const DOIMIY = [
   "Kursga yozilgan o'quvchi uni shaxsiy kabinetida ko'radi; boshlash va tugatish muddati yo'q",
   "Dars sahifasida video, matn va yuklab olinadigan fayllar bo'ladi; o'quvchi dars yonida o'z eslatmasini yozadi va bilimini test bilan tekshiradi",
   `Hamma darsni tugatib, testlardan o'tgan o'quvchi ${config.BRAND_NAME} sertifikatini oladi, haqiqiyligi QR-kod orqali tekshiriladi`,
-  "Pulni qaytarish: to'lovdan keyin 14 kun ichida, darslarning 20 foizidan ko'pi ko'rilmagan bo'lsa",
   "Muallif alohida sayt ochmaydi: kursini, kitobini, materialini o'z kabinetidan joylaydi",
 ];
 
@@ -46,6 +45,8 @@ export async function getFaktlar(): Promise<Faktlar> {
   const click = tolov.status === "fulfilled" && tolov.value?.click === true;
   const payme = tolov.status === "fulfilled" && tolov.value?.payme === true;
   const qatorlar = [...DOIMIY];
+  // To'lov yoqilmaguncha qaytarish sharti ham aytilmaydi
+  if (click || payme) qatorlar.push("Pulni qaytarish: to'lovdan keyin 14 kun ichida, darslarning 20 foizidan ko'pi ko'rilmagan bo'lsa");
   const usullar = [click && "Click", payme && "Payme"].filter(Boolean).join(" va ");
   qatorlar.push(usullar ? `To'lov so'mda, ${usullar} orqali` : "To'lov haqida gapirma: onlayn to'lov usullari hali yoqilmagan");
 

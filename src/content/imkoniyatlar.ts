@@ -209,6 +209,8 @@ export const IMKONIYATLAR: Imkoniyat[] = [
       "Kursni olib, birinchi darsdayoq o'ziniki emasligini tushungan odam",
     ],
     ekranlar: ["kurs", "kurslar"],
+    // Onlayn to'lov yoqilmaguncha navbatga kirmaydi
+    shart: (f) => f.click || f.payme,
   },
   {
     id: "tungi-rejim",

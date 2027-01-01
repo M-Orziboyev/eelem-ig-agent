@@ -6,7 +6,7 @@ import { after, before, test } from "node:test";
 import { burchak, EKRANLAR, IMKONIYATLAR, imkoniyatTop, keyingiImkoniyat } from "../src/content/imkoniyatlar.js";
 import type { Faktlar } from "../src/content/facts.js";
 
-const hammasiBor: Faktlar = { matn: "", click: false, payme: false, aiVideoKurs: true, tezKunda: true, bepulKitob: true, shpargalkalar: true };
+const hammasiBor: Faktlar = { matn: "", click: true, payme: true, aiVideoKurs: true, tezKunda: true, bepulKitob: true, shpargalkalar: true };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ig-imkoniyat-"));
 let db: typeof import("../src/db.js");
 let agent: typeof import("../src/agent.js");
@@ -32,10 +32,10 @@ test("hamma imkoniyat chiqmaguncha hech biri takrorlanmaydi, keyin boshqa tomond
 });
 
 test("saytda yo'q narsa navbatga kirmaydi", () => {
-  const yoq = { ...hammasiBor, aiVideoKurs: false, tezKunda: false, bepulKitob: false, shpargalkalar: false };
+  const yoq = { ...hammasiBor, click: false, payme: false, aiVideoKurs: false, tezKunda: false, bepulKitob: false, shpargalkalar: false };
   const chiqqan: string[] = [];
   for (let i = 0; i < 30; i++) chiqqan.push(keyingiImkoniyat(chiqqan, yoq).id);
-  for (const id of ["ai-video-kurs", "tez-kunda", "python-kitob", "shpargalkalar"]) assert.ok(!chiqqan.includes(id), id);
+  for (const id of ["ai-video-kurs", "tez-kunda", "python-kitob", "shpargalkalar", "pul-qaytarish"]) assert.ok(!chiqqan.includes(id), id);
 });
 
 test("katalog to'g'ri: id'lar yagona, har ekranning rasmi va video shablonida o'rni bor", () => {
