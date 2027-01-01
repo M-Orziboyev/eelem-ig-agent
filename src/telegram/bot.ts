@@ -3,7 +3,13 @@ import path from "node:path";
 import { Bot, InlineKeyboard, InputFile } from "grammy";
 import { config, requireEnv } from "../config.js";
 import { getPost, listPosts, log, updatePost, usedVideoPaths, type Post } from "../db.js";
+import { nutqMatni } from "../video/speech.js";
+import { synthesize } from "../video/tts.js";
 import { approveAndPublish, createDraft, reject } from "../agent.js";
+
+const OVOZ_NAMUNASI = "Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin esdan chiqdi, to'g'rimi? Eelem'da hammasi bitta joyda turadi!";
+const OVOZ_NAMUNASI_NUTQ =
+  "[curious] Kursni oldingiz. Ikkita dars ko'rdingiz. Keyin... [sighs] ESDAN chiqdi, to'g'rimi? [warm] Eelem'da hammasi BITTA joyda turadi!";
 
 let bot: Bot | undefined;
 
@@ -60,7 +66,7 @@ export async function startBot(): Promise<void> {
 
   b.command("start", (ctx) =>
     ctx.reply(
-      `Salom! Chat ID: ${ctx.chat.id}\n${isAdmin(ctx.chat.id) ? "✅ Siz admin sifatida sozlangansiz." : "Bu ID ni .env dagi TELEGRAM_ADMIN_CHAT_ID ga yozing."}\n\nBuyruqlar:\n/draft <mavzu> — yangi Reels draft (navbatdagi video yoki Remotion)\n/render <mavzu> — har doim Remotion bilan yangi video\n/videos — navbatdagi videolar\n/status — oxirgi postlar\n\n🎬 Video yuborish: .mp4 ni botga jo'nating (caption = mavzu → darhol draft).`,
+      `Salom! Chat ID: ${ctx.chat.id}\n${isAdmin(ctx.chat.id) ? "✅ Siz admin sifatida sozlangansiz." : "Bu ID ni .env dagi TELEGRAM_ADMIN_CHAT_ID ga yozing."}\n\nBuyruqlar:\n/draft <mavzu> — yangi Reels draft (navbatdagi video yoki Remotion)\n/render <mavzu> — har doim Remotion bilan yangi video\n/ovoz [voice_id] — ovoz namunasini tinglash\n/videos — navbatdagi videolar\n/status — oxirgi postlar\n\n🎬 Video yuborish: .mp4 ni botga jo'nating (caption = mavzu → darhol draft).`,
     ),
   );
 
@@ -140,6 +146,24 @@ export async function startBot(): Promise<void> {
       .catch((e) => ctx.reply(`❌ Render xatosi: ${(e as Error).message.slice(0, 1500)}`));
   });
 
+  // Ovozni quloq bilan tanlash uchun: to'liq video kutmasdan bir xil matnni istalgan ovozda eshitish
+  b.command("ovoz", async (ctx) => {
+    const voiceId = ctx.match?.trim() || config.ELEVENLABS_VOICE_ID;
+    if (!/^[A-Za-z0-9]{10,40}$/.test(voiceId)) return ctx.reply("ElevenLabs voice ID yozing: /ovoz cjVigY5qzO86Huf0OWal");
+    const fayl = path.join(path.resolve(config.DATA_DIR), `ovoz-${Date.now()}.mp3`);
+    try {
+      await synthesize(nutqMatni(OVOZ_NAMUNASI, OVOZ_NAMUNASI_NUTQ), fayl, { voiceId });
+      const joriy = voiceId === config.ELEVENLABS_VOICE_ID;
+      await ctx.replyWithAudio(new InputFile(fayl, `${voiceId}.mp3`), {
+        caption: joriy ? `🎙 Hozirgi ovoz: ${voiceId}` : `🎙 ${voiceId}\nYoqsa, Railway'da ELEVENLABS_VOICE_ID=${voiceId} qiling.`,
+      });
+    } catch (e) {
+      await ctx.reply(`❌ Ovoz xatosi: ${(e as Error).message}`);
+    } finally {
+      fs.rmSync(fayl, { force: true });
+    }
+  });
+
   b.command("status", async (ctx) => {
     const rows = listPosts(10).map((p) => `#${p.id} ${p.status} — ${p.topic}${p.permalink ? `\n   ${p.permalink}` : ""}`);
     await ctx.reply(rows.join("\n") || "Hali post yo'q");
@@ -173,6 +197,7 @@ export async function startBot(): Promise<void> {
   await b.api.setMyCommands([
     { command: "draft", description: "Yangi Reels draft: /draft <mavzu>" },
     { command: "render", description: "Remotion bilan yangi video: /render <mavzu>" },
+    { command: "ovoz", description: "Ovoz namunasi: /ovoz <voice_id>" },
     { command: "videos", description: "Navbatdagi videolar" },
     { command: "status", description: "Oxirgi postlar holati" },
   ]);

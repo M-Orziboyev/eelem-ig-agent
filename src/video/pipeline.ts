@@ -6,7 +6,8 @@ import ffprobe from "ffprobe-static";
 import { config } from "../config.js";
 import { usedVideoPaths, log } from "../db.js";
 import type { ReelContent } from "../content/generator.js";
-import { synthesize, wordTimings } from "./tts.js";
+import { nutqMatni } from "./speech.js";
+import { synthesize, wordTimings, type Davom } from "./tts.js";
 
 function run(cmd: string, args: string[], cwd?: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -96,10 +97,12 @@ async function renderWithRemotion(postId: number, content: ReelContent, outFile:
   const rawFile = outFile.replace(/\.mp4$/, ".noloud.mp4");
   try {
     const sahnalar = [];
+    const davom: Davom = { ids: [] };
     for (const [i, sc] of content.scenes.entries()) {
       const mp3 = path.join(audioDir, `${i + 1}.mp3`);
-      await synthesize(sc.voiceover, mp3);
-      const t = await wordTimings(mp3, sc.voiceover);
+      const nutq = nutqMatni(sc.voiceover, sc.speech);
+      const alignment = await synthesize(nutq, mp3, { davom });
+      const t = await wordTimings(mp3, nutq, sc.voiceover, alignment);
       sahnalar.push({
         tur: sc.type,
         sarlavha: sc.on_screen_text,

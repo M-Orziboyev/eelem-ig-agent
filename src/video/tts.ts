@@ -2,6 +2,8 @@ import fs from "node:fs";
 import { spawn } from "node:child_process";
 import ffmpegPath from "ffmpeg-static";
 import { config, requireEnv } from "../config.js";
+import { log } from "../db.js";
+import { alignmentSozlari, subtitrgaOtkaz, tegsiz, vazn, type Alignment } from "./speech.js";
 
 export interface Soz {
   matn: string;
@@ -9,27 +11,60 @@ export interface Soz {
   o: number;
 }
 
-/** ElevenLabs: matn -> mp3. 429/5xx da qayta urinadi. */
-export async function synthesize(text: string, outFile: string): Promise<void> {
+/** Uzluksiz ohang uchun: shu videoning oldingi sahnalari so'rov ID lari. */
+export interface Davom {
+  ids: string[];
+}
+
+/** eleven_v3 faqat 0 / 0.5 / 1 ni qabul qiladi va sahnalarni bog'lashni (stitching) qo'llamaydi. */
+const v3 = () => config.ELEVENLABS_MODEL.startsWith("eleven_v3");
+const barqarorlik = () => (v3() ? Math.round(config.ELEVENLABS_STABILITY * 2) / 2 : config.ELEVENLABS_STABILITY);
+
+/**
+ * ElevenLabs: nutq matni -> mp3 va (bo'lsa) harflarning aniq vaqti.
+ * 429/5xx da qayta urinadi. Qo'shimcha sozlamalar rad etilsa (400/422),
+ * ular bosqichma-bosqich olib tashlanadi: avval til va bog'lash, keyin ohang sozlamalari.
+ */
+export async function synthesize(
+  nutq: string,
+  outFile: string,
+  { davom, voiceId = config.ELEVENLABS_VOICE_ID }: { davom?: Davom; voiceId?: string } = {},
+): Promise<Alignment | null> {
   const { ELEVENLABS_API_KEY } = requireEnv("ELEVENLABS_API_KEY");
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${config.ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`;
-  for (let attempt = 0; ; attempt++) {
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`;
+  let soddalik = 0;
+  for (let attempt = 0; ; ) {
+    const body: Record<string, unknown> = { text: nutq, model_id: config.ELEVENLABS_MODEL };
+    if (soddalik < 2) body.voice_settings = { stability: barqarorlik(), similarity_boost: config.ELEVENLABS_SIMILARITY };
+    if (soddalik < 1) {
+      if (config.CONTENT_LANGUAGE) body.language_code = config.CONTENT_LANGUAGE;
+      if (davom?.ids.length && !v3()) body.previous_request_ids = davom.ids.slice(-3);
+    }
     const res = await fetch(url, {
       method: "POST",
       headers: { "xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ text, model_id: config.ELEVENLABS_MODEL }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(120_000),
     });
     if (res.ok) {
-      fs.writeFileSync(outFile, Buffer.from(await res.arrayBuffer()));
-      return;
+      const json = (await res.json()) as { audio_base64?: string; alignment?: Alignment | null };
+      if (!json.audio_base64) throw new Error("ElevenLabs javobida ovoz yo'q");
+      fs.writeFileSync(outFile, Buffer.from(json.audio_base64, "base64"));
+      const id = res.headers.get("request-id");
+      if (id) davom?.ids.push(id);
+      return json.alignment ?? null;
     }
-    const body = (await res.text()).slice(0, 300);
+    const xato = (await res.text()).slice(0, 300);
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
-      await new Promise((r) => setTimeout(r, 3000 * 2 ** attempt));
+      await new Promise((r) => setTimeout(r, 3000 * 2 ** attempt++));
       continue;
     }
-    throw new Error(`ElevenLabs ${res.status}: ${body}`);
+    if ((res.status === 400 || res.status === 422) && soddalik < 2) {
+      log("warn", "ElevenLabs ovoz sozlamalarini qabul qilmadi, soddaroq so'rov yuborilmoqda", xato);
+      soddalik++;
+      continue;
+    }
+    throw new Error(`ElevenLabs ${res.status}: ${xato}`);
   }
 }
 
@@ -43,13 +78,11 @@ function ffmpegStderr(args: string[]): Promise<string> {
   });
 }
 
-const vazn = (soz: string) => soz.replace(/[^\p{L}\p{N}]/gu, "").length + 1.5;
-
 /**
- * Ovozdagi jimliklarni topib, har so'zning boshlanish/tugash vaqtini taxmin qiladi
- * (Remotion loyihasidagi vaqt.mjs bilan bir xil algoritm). Subtitr shu vaqtlarga moslanadi.
+ * Subtitr so'zlarining vaqti. Aniq manba: ElevenLabs bergan harf vaqtlari. U bo'lmasa ovozdagi
+ * jimliklardan taxmin qilinadi (Remotion loyihasidagi vaqt.mjs bilan bir xil algoritm).
  */
-export async function wordTimings(mp3: string, text: string): Promise<{ oxiri: number; sozlar: Soz[] }> {
+export async function wordTimings(mp3: string, nutq: string, voiceover: string, alignment?: Alignment | null): Promise<{ oxiri: number; sozlar: Soz[] }> {
   const stderr = await ffmpegStderr(["-hide_banner", "-i", mp3, "-af", "silencedetect=noise=-38dB:d=0.18", "-f", "null", "-"]);
   const [, soat, daqiqa, son] = /Duration: (\d+):(\d+):([\d.]+)/.exec(stderr) ?? [];
   if (!son) throw new Error(`${mp3} o'qilmadi: ${stderr.slice(-300)}`);
@@ -61,7 +94,12 @@ export async function wordTimings(mp3: string, text: string): Promise<{ oxiri: n
   const oxirgi = jimlar.at(-1);
   const oxiri = oxirgi && oxirgi[1] > uzunlik - 0.12 ? jimlar.pop()![0] : uzunlik;
 
-  const sozlar = text.split(/\s+/).filter(Boolean);
+  const aniq = alignmentSozlari(alignment);
+  if (aniq && aniq.at(-1)!.o <= uzunlik + 0.5) {
+    return { oxiri: Number(Math.max(oxiri, Math.min(uzunlik, aniq.at(-1)!.o)).toFixed(2)), sozlar: subtitrgaOtkaz(aniq, voiceover) };
+  }
+
+  const sozlar = tegsiz(nutq).split(/\s+/).filter(Boolean);
   const ajrat = (belgi: RegExp) => {
     const g: string[][] = [[]];
     sozlar.forEach((soz, i) => {
@@ -88,5 +126,5 @@ export async function wordTimings(mp3: string, text: string): Promise<{ oxiri: n
       return { matn: s, b: Number(bosh.toFixed(2)), o: Number(t.toFixed(2)) };
     });
   });
-  return { oxiri: Number(oxiri.toFixed(2)), sozlar: natija };
+  return { oxiri: Number(oxiri.toFixed(2)), sozlar: subtitrgaOtkaz(natija, voiceover) };
 }
